@@ -88,6 +88,15 @@ if(!S.seedP1){
      es:[E('Pallof press',3,'15+15',"30''"),E('Leg press',4,'8/10',"1'30''/2'"),E('Pulley',4,'8/10',"1'30''/2'"),E('Squat bulgari',3,'10+10',"1'"),E('Alzate laterali',3,'12',"1'"),E('Bicipiti e tricipiti ai cavi',3,'10+10',"1'")]});
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
 }
+/* scheda Tabata del mattino (foglio del 23/11/2026) */
+if(!S.seedTab){
+  S.seedTab=1;
+  let _t=0;const U=()=>'tb'+(++_t)+Math.random().toString(36).slice(2,6);
+  const R=nome=>({id:U(),nome,serie:'',rip:'5 minuti',rec:'',log:[],rp:1});
+  S.gym.push({id:U(),nome:'Tabata del mattino',ses:[],nota:'Serie da 5 minuti per esercizio. Per ogni esercizio segna quante ripetizioni hai fatto.',
+    es:[R('Flessioni'),R('Squat'),R('Pesi centrali, gambe unite, a lato'),R('Pesi separati, gambe ai lati poi centro'),R('Pesi uniti, gambe partenza sopra e poi a lato, mono'),R('Pesi uniti, gambe unite, ai lati'),R('Pesi separati, gambe unite, lato centro lato')]});
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+}
 /* bozza dell'allenamento in corso: sopravvive a cambio app e ricaricamenti */
 let GD={};try{GD=JSON.parse(localStorage.getItem('casa_gymdraft'))||{};}catch(e){}
 for(const k in GD)if(!GD[k].w||!Object.keys(GD[k].w).length)delete GD[k];
@@ -95,6 +104,7 @@ const gdSave=()=>{try{localStorage.setItem('casa_gymdraft',JSON.stringify(GD));}
 const gDate=sid=>(GD[sid]&&GD[sid].d)||CASA.today();
 const sesOf=(s,d)=>(s.ses||[]).find(x=>x.d===d);
 const wtxt=a=>a.filter(x=>x!==''&&x!=null).map(x=>String(x).replace('.',',')).join(' · ');
+const UN=e=>e.rp?'rip.':'kg';const NF=e=>e.rp?1:4;const vu=(n,e)=>String(n).replace('.',',')+' '+UN(e);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('Impossibile salvare sul dispositivo');}CASA.putJ('./_state',S).catch(()=>{});GCAL.changed();}
 
 const $=s=>document.querySelector(s);
@@ -157,7 +167,7 @@ function edit(list,item,title,fields,extra){
 const FL={
   bd:[{k:'nome',l:'Nome',req:1},{k:'data',l:'Data di nascita',t:'date',req:1},{k:'nota',l:'Note (idee regalo, ecc.)',t:'textarea',rows:2}],
   gym:[{k:'nome',l:'Nome della scheda',req:1,ph:'Es. Scheda A – Petto e tricipiti'},{k:'nota',l:'Note',t:'textarea',rows:2}],
-  es:[{k:'nome',l:'Esercizio',req:1,ph:'Es. Panca piana'},{k:'serie',l:'Serie',t:'number'},{k:'rip',l:'Ripetizioni',ph:'Es. 8-10'},{k:'rec',l:'Recupero',ph:'Es. 90 sec'},{k:'nota',l:'Note',t:'textarea',rows:2}],
+  es:[{k:'nome',l:'Esercizio',req:1,ph:'Es. Panca piana'},{k:'md',l:'Cosa registro ogni volta',t:'select',d:'pesi',o:[['pesi','4 pesi, uno per serie'],['rip','Ripetizioni fatte'],['np','Niente, solo esercizio']]},{k:'serie',l:'Serie',t:'number'},{k:'rip',l:'Ripetizioni',ph:'Es. 8-10'},{k:'rec',l:'Recupero',ph:'Es. 90 sec'},{k:'nota',l:'Note',t:'textarea',rows:2}],
   todo:[{k:'titolo',l:'Cosa devo fare',req:1},{k:'data',l:'Entro il',t:'date'},{k:'nota',l:'Note',t:'textarea',rows:2}],
   obi:[{k:'desc',l:'Descrizione',req:1,ph:'Es. Bere acqua, camminare, leggere'},{k:'qta',l:'Quantità',ph:'Es. 2 litri, 10.000 passi, 30 min'}],
   rec:[{k:'titolo',l:'Scadenza',req:1,ph:'Es. Bollo auto, revisione caldaia'},
@@ -228,17 +238,17 @@ const V={
       b:(s.nota?`<p class="note">${h(s.nota)}</p>`:'')+
       `<div class="card" style="padding:12px 12px 2px"><label>Data dell’allenamento<input type="date" data-gd="${s.id}" value="${d}"></label>${cur?'<p class="note" style="padding:0;margin:0 0 10px">Allenamento già salvato in questa data: salvando lo aggiorni.</p>':''}</div>`+
       s.es.map(e=>{const v=(dr&&dr.w[e.id])||(cur&&cur.val[e.id])||[],p=(prev&&prev.val[e.id])||[];
-        return `<div class="card"><button class="it" style="border-bottom:0" data-a="nav" data-v="es" data-id="${s.id}" data-id2="${e.id}"><span class="m"><b>${h(e.nome)}</b><small>${sub(e)}</small></span><span class="r">${e.np?'':'andamento ›'}</span></button>${e.np?'':`<div class="wg">${[0,1,2,3].map(n=>`<input type="number" inputmode="decimal" step="0.25" min="0" aria-label="Peso serie ${n+1}" data-w="${n}" data-s="${s.id}" data-e="${e.id}" value="${h(v[n]??'')}" placeholder="${p[n]!==''&&p[n]!=null?h(String(p[n]).replace('.',',')):'kg '+(n+1)}">`).join('')}</div>`}</div>`;}).join('')+
-      `<div class="row" style="margin:4px 0 0"><button class="btn sm" data-a="esedit" data-s="${s.id}">+ Esercizio</button><span class="sp"></span><small class="note">In grigio i pesi della volta precedente</small></div>
-      <h2>Storico allenamenti</h2>`+((s.ses||[]).length?s.ses.map(x=>`<div class="card" style="padding-bottom:8px"><div class="entry" style="padding-bottom:4px"><div class="d"><span>📅 ${fmt(x.d)}</span><span class="row"><button class="btn sm" data-a="sesmod" data-s="${s.id}" data-id="${x.id}">Modifica</button><button class="btn sm del" data-a="sesdel" data-s="${s.id}" data-id="${x.id}">Elimina</button></span></div></div>${s.es.filter(e=>x.val[e.id]&&wtxt(x.val[e.id])).map(e=>`<div class="sesr"><span>${h(e.nome)}</span><span>${wtxt(x.val[e.id])} kg</span></div>`).join('')}</div>`).join(''):'<p class="empty">Nessun allenamento salvato.<br>Inserisci i pesi e tocca “Salva allenamento”.</p>')};
+        return `<div class="card"><button class="it" style="border-bottom:0" data-a="nav" data-v="es" data-id="${s.id}" data-id2="${e.id}"><span class="m"><b>${h(e.nome)}</b><small>${sub(e)}</small></span><span class="r">${e.np?'':'andamento ›'}</span></button>${e.np?'':`<div class="wg" style="grid-template-columns:repeat(${NF(e)},1fr)">${Array.from({length:NF(e)},(_,n)=>`<input type="number" inputmode="${e.rp?'numeric':'decimal'}" step="${e.rp?1:0.25}" min="0" aria-label="${e.rp?'Ripetizioni fatte':'Peso serie '+(n+1)}" data-w="${n}" data-s="${s.id}" data-e="${e.id}" value="${h(v[n]??'')}" placeholder="${p[n]!==''&&p[n]!=null?h(String(p[n]).replace('.',',')):e.rp?'ripetizioni fatte':'kg '+(n+1)}">`).join('')}</div>`}</div>`;}).join('')+
+      `<div class="row" style="margin:4px 0 0"><button class="btn sm" data-a="esedit" data-s="${s.id}">+ Esercizio</button><span class="sp"></span><small class="note">In grigio i valori della volta precedente</small></div>
+      <h2>Storico allenamenti</h2>`+((s.ses||[]).length?s.ses.map(x=>`<div class="card" style="padding-bottom:8px"><div class="entry" style="padding-bottom:4px"><div class="d"><span>📅 ${fmt(x.d)}</span><span class="row"><button class="btn sm" data-a="sesmod" data-s="${s.id}" data-id="${x.id}">Modifica</button><button class="btn sm del" data-a="sesdel" data-s="${s.id}" data-id="${x.id}">Elimina</button></span></div></div>${s.es.filter(e=>x.val[e.id]&&wtxt(x.val[e.id])).map(e=>`<div class="sesr"><span>${h(e.nome)}</span><span>${wtxt(x.val[e.id])} ${UN(e)}</span></div>`).join('')}</div>`).join(''):'<p class="empty">Nessun allenamento salvato.<br>Compila i campi e tocca “Salva allenamento”.</p>')};
   },
   es(sid,eid){
     const s=byId(S.gym,sid),e=s&&byId(s.es,eid);if(!e)return null;
     const lg=e.log,last=lg[lg.length-1],d=lg.length>1?Math.round((last.kg-lg[0].kg)*100)/100:0;
-    return {t:e.nome,act:`<button class="ib" data-a="esedit" data-s="${s.id}" data-id="${e.id}" aria-label="Modifica esercizio">✎</button>`,fab:['logedit','+ Registra peso',`data-s="${s.id}" data-e="${e.id}"`],
-      b:`<div class="card" style="padding:14px"><div class="row"><div><small style="color:var(--mut)">Peso attuale (massimo dell’ultima volta)</small><div class="big">${last?kg(last.kg):'—'}</div></div><span class="sp"></span>${lg.length>1?`<span class="tag ${d>0?'ok':d<0?'red':''}">${d>0?'+':''}${String(d).replace('.',',')} kg dall’inizio</span>`:''}</div>${chart(lg)}
+    return {t:e.nome,act:`<button class="ib" data-a="esedit" data-s="${s.id}" data-id="${e.id}" aria-label="Modifica esercizio">✎</button>`,fab:['logedit',e.rp?'+ Registra ripetizioni':'+ Registra peso',`data-s="${s.id}" data-e="${e.id}"`],
+      b:`<div class="card" style="padding:14px"><div class="row"><div><small style="color:var(--mut)">${e.rp?'Ultime ripetizioni':'Peso attuale (massimo dell’ultima volta)'}</small><div class="big">${last?vu(last.kg,e):'—'}</div></div><span class="sp"></span>${lg.length>1?`<span class="tag ${d>0?'ok':d<0?'red':''}">${d>0?'+':''}${String(d).replace('.',',')} ${UN(e)} dall’inizio</span>`:''}</div>${chart(lg)}
       <small style="color:var(--mut)">${[e.serie&&e.rip?e.serie+' × '+h(e.rip):'',e.rec?'recupero '+h(e.rec):'',h(e.nota||'')].filter(Boolean).join(' · ')}</small></div>
-      <h2>Storico</h2>${lg.length?`<div class="card">${lg.slice().reverse().map(l=>`${l.ses?`<div class="it"><span class="m"><b>${wtxt(l.sets)} kg</b><small>massimo ${kg(l.kg)}</small></span><span class="r">${fmt(l.d)}</span></div>`:`<button class="it" data-a="logedit" data-s="${s.id}" data-e="${e.id}" data-id="${l.id}"><span class="m"><b>${kg(l.kg)}</b>${l.nota?`<small>${h(l.nota)}</small>`:''}</span><span class="r">${fmt(l.d)}</span></button>`}`).join('')}</div>`:'<p class="empty">Registra il primo peso per vedere l’andamento.</p>'}`};
+      <h2>Storico</h2>${lg.length?`<div class="card">${lg.slice().reverse().map(l=>`${l.ses?`<div class="it"><span class="m"><b>${wtxt(l.sets)} ${UN(e)}</b>${e.rp?'':`<small>massimo ${kg(l.kg)}</small>`}</span><span class="r">${fmt(l.d)}</span></div>`:`<button class="it" data-a="logedit" data-s="${s.id}" data-e="${e.id}" data-id="${l.id}"><span class="m"><b>${vu(l.kg,e)}</b>${l.nota?`<small>${h(l.nota)}</small>`:''}</span><span class="r">${fmt(l.d)}</span></button>`}`).join('')}</div>`:`<p class="empty">${e.rp?'Registra le prime ripetizioni':'Registra il primo peso'} per vedere l’andamento.</p>`}`};
   },
   todo(){
     const t=T(),open=S.todo.filter(o=>!o.fatto).sort((a,b)=>(a.data||'9999').localeCompare(b.data||'9999')),done=S.todo.filter(o=>o.fatto).sort((a,b)=>(b.fattoIl||'').localeCompare(a.fattoIl||''));
@@ -304,10 +314,16 @@ const A={
     if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent='Conferma';return;}
     const s=byId(S.gym,d.s);s.ses=s.ses.filter(x=>x.id!==d.id);s.es.forEach(e=>{e.log=(e.log||[]).filter(l=>l.ses!==d.id);});save();render();
   },
-  esedit(d){const s=byId(S.gym,d.s);edit(s.es,byId(s.es,d.id),d.id?'Modifica esercizio':'Nuovo esercizio',FL.es,()=>({log:[]}));},
+  esedit(d){
+    const s=byId(S.gym,d.s),e=byId(s.es,d.id);
+    form(e?'Modifica esercizio':'Nuovo esercizio',FL.es,e&&Object.assign({},e,{md:e.np?'np':e.rp?'rip':'pesi'}),
+      v=>{const md=v.md;delete v.md;v.np=md==='np'?1:0;v.rp=md==='rip'?1:0;
+        if(e)Object.assign(e,v);else s.es.push(Object.assign({id:uid(),log:[]},v));},
+      e&&(()=>{s.es.splice(s.es.indexOf(e),1);}));
+  },
   logedit(d){
     const e=byId(byId(S.gym,d.s).es,d.e),l=byId(e.log,d.id),last=e.log[e.log.length-1];
-    form(l?'Modifica peso':'Registra peso – '+e.nome,[{k:'d',l:'Data',t:'date',req:1,d:T()},{k:'kg',l:'Peso (kg)',t:'number',step:'0.25',req:1,d:last?last.kg:''},{k:'nota',l:'Note (es. ripetizioni fatte)'}],l,
+    form((l?'Modifica':'Registra')+(e.rp?' ripetizioni – ':' peso – ')+e.nome,[{k:'d',l:'Data',t:'date',req:1,d:T()},{k:'kg',l:e.rp?'Ripetizioni fatte':'Peso (kg)',t:'number',step:e.rp?'1':'0.25',req:1,d:last?last.kg:''},{k:'nota',l:'Note'}],l,
       v=>{if(l)Object.assign(l,v);else e.log.push(Object.assign({id:uid()},v));e.log.sort((a,b)=>a.d.localeCompare(b.d));},
       l&&(()=>{e.log.splice(e.log.indexOf(l),1);}));
   },
