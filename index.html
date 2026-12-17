@@ -58,6 +58,10 @@ textarea{resize:vertical}
 .entry{padding:12px}.entry .d{font-size:13px;color:var(--mut);font-weight:650;display:flex;justify-content:space-between;align-items:center}
 .entry h4{margin:10px 0 2px;font-size:13px;color:var(--pri)}.entry p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .big{font-size:28px;font-weight:700}
+.exb{display:flex;gap:6px;align-items:center;padding:0 10px 10px}
+.exb button{border:1px solid var(--line);background:none;color:var(--mut);border-radius:9px;padding:6px 11px;font-size:13px;font-weight:600;min-width:38px}
+.exb button[disabled]{opacity:.3}
+.exb .gr{margin-left:auto}
 .wg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:0 12px 12px}.wg input{margin:0;padding:10px 2px;text-align:center}
 .sesr{padding:4px 12px;font-size:14px;display:flex;gap:8px;justify-content:space-between}.sesr span:last-child{white-space:nowrap;font-weight:650}
 svg{display:block;width:100%;height:auto}
@@ -237,9 +241,11 @@ const V={
     return {t:s.nome,act:`<button class="ib" data-a="gymedit" data-id="${s.id}" aria-label="Modifica scheda">✎</button>`,fab:s.es.some(e=>!e.np)?['sessave','💾 Salva allenamento',`data-s="${s.id}"`]:null,
       b:(s.nota?`<p class="note">${h(s.nota)}</p>`:'')+
       `<div class="card" style="padding:12px 12px 2px"><label>Data dell’allenamento<input type="date" data-gd="${s.id}" value="${d}"></label>${cur?'<p class="note" style="padding:0;margin:0 0 10px">Allenamento già salvato in questa data: salvando lo aggiorni.</p>':''}</div>`+
-      s.es.map(e=>{const v=(dr&&dr.w[e.id])||(cur&&cur.val[e.id])||[],p=(prev&&prev.val[e.id])||[];
-        return `<div class="card"><button class="it" style="border-bottom:0" data-a="nav" data-v="es" data-id="${s.id}" data-id2="${e.id}"><span class="m"><b>${h(e.nome)}</b><small>${sub(e)}</small></span><span class="r">${e.np?'':'andamento ›'}</span></button>${e.np?'':`<div class="wg" style="grid-template-columns:repeat(${NF(e)},1fr)">${Array.from({length:NF(e)},(_,n)=>`<input type="number" inputmode="${e.rp?'numeric':'decimal'}" step="${e.rp?1:0.25}" min="0" aria-label="${e.rp?'Ripetizioni fatte':'Peso serie '+(n+1)}" data-w="${n}" data-s="${s.id}" data-e="${e.id}" value="${h(v[n]??'')}" placeholder="${p[n]!==''&&p[n]!=null?h(String(p[n]).replace('.',',')):e.rp?'ripetizioni fatte':'kg '+(n+1)}">`).join('')}</div>`}</div>`;}).join('')+
-      `<div class="row" style="margin:4px 0 0"><button class="btn sm" data-a="esedit" data-s="${s.id}">+ Esercizio</button><span class="sp"></span><small class="note">In grigio i valori della volta precedente</small></div>
+      s.es.map((e,i)=>{const v=(dr&&dr.w[e.id])||(cur&&cur.val[e.id])||[],p=(prev&&prev.val[e.id])||[];
+        return `<div class="card"><button class="it" style="border-bottom:0" data-a="nav" data-v="es" data-id="${s.id}" data-id2="${e.id}"><span class="m"><b>${h(e.nome)}</b><small>${sub(e)}</small></span><span class="r">${e.np?'':'andamento ›'}</span></button>${e.np?'':`<div class="wg" style="grid-template-columns:repeat(${NF(e)},1fr)">${Array.from({length:NF(e)},(_,n)=>`<input type="number" inputmode="${e.rp?'numeric':'decimal'}" step="${e.rp?1:0.25}" min="0" aria-label="${e.rp?'Ripetizioni fatte':'Peso serie '+(n+1)}" data-w="${n}" data-s="${s.id}" data-e="${e.id}" value="${h(v[n]??'')}" placeholder="${p[n]!==''&&p[n]!=null?h(String(p[n]).replace('.',',')):e.rp?'ripetizioni fatte':'kg '+(n+1)}">`).join('')}</div>`}<div class="exb">${s.es.length>1?`<button data-a="esmove" data-s="${s.id}" data-id="${e.id}" data-d="-1" aria-label="Sposta su" ${i===0?'disabled':''}>↑</button><button data-a="esmove" data-s="${s.id}" data-id="${e.id}" data-d="1" aria-label="Sposta giù" ${i===s.es.length-1?'disabled':''}>↓</button>`:''}<button class="gr" data-a="esedit" data-s="${s.id}" data-id="${e.id}">✎ Modifica</button></div></div>`;}).join('')+
+      (s.es.length?'':'<p class="empty">Nessun esercizio in questa scheda.</p>')+
+      `<button class="btn" style="width:100%;margin-top:4px" data-a="esedit" data-s="${s.id}">+ Aggiungi esercizio</button>
+      <p class="note" style="margin:8px 4px 0">In grigio i valori della volta precedente. Con ✎ Modifica cambi nome, serie e tipo di registrazione, o elimini l’esercizio.</p>
       <h2>Storico allenamenti</h2>`+((s.ses||[]).length?s.ses.map(x=>`<div class="card" style="padding-bottom:8px"><div class="entry" style="padding-bottom:4px"><div class="d"><span>📅 ${fmt(x.d)}</span><span class="row"><button class="btn sm" data-a="sesmod" data-s="${s.id}" data-id="${x.id}">Modifica</button><button class="btn sm del" data-a="sesdel" data-s="${s.id}" data-id="${x.id}">Elimina</button></span></div></div>${s.es.filter(e=>x.val[e.id]&&wtxt(x.val[e.id])).map(e=>`<div class="sesr"><span>${h(e.nome)}</span><span>${wtxt(x.val[e.id])} ${UN(e)}</span></div>`).join('')}</div>`).join(''):'<p class="empty">Nessun allenamento salvato.<br>Compila i campi e tocca “Salva allenamento”.</p>')};
   },
   es(sid,eid){
@@ -309,6 +315,11 @@ const A={
       e.log.sort((p,q)=>p.d.localeCompare(q.d));});
     delete GD[s.id];gdSave();save();render();toast('Allenamento del '+fmt(dt)+' salvato');
   },
+  esmove(d){
+    const s=byId(S.gym,d.s),i=s.es.findIndex(x=>x.id===d.id),j=i+Number(d.d);
+    if(i<0||j<0||j>=s.es.length)return;
+    const [x]=s.es.splice(i,1);s.es.splice(j,0,x);save();render();
+  },
   sesmod(d){const s=byId(S.gym,d.s),x=byId(s.ses,d.id);GD[s.id]={d:x.d,w:{}};render();window.scrollTo(0,0);toast('Modifica i pesi e salva');},
   sesdel(d,el){
     if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent='Conferma';return;}
@@ -319,7 +330,10 @@ const A={
     form(e?'Modifica esercizio':'Nuovo esercizio',FL.es,e&&Object.assign({},e,{md:e.np?'np':e.rp?'rip':'pesi'}),
       v=>{const md=v.md;delete v.md;v.np=md==='np'?1:0;v.rp=md==='rip'?1:0;
         if(e)Object.assign(e,v);else s.es.push(Object.assign({id:uid(),log:[]},v));},
-      e&&(()=>{s.es.splice(s.es.indexOf(e),1);}));
+      e&&(()=>{s.es.splice(s.es.indexOf(e),1);
+        (s.ses||[]).forEach(x=>{delete x.val[e.id];});
+        s.ses=(s.ses||[]).filter(x=>Object.keys(x.val).length);
+        if(GD[s.id]&&GD[s.id].w)delete GD[s.id].w[e.id];}));
   },
   logedit(d){
     const e=byId(byId(S.gym,d.s).es,d.e),l=byId(e.log,d.id),last=e.log[e.log.length-1];
